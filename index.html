@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Upload Service</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            color: #667eea;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: #333;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        input[type="file"],
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="file"]:hover,
+        input[type="text"]:hover,
+        select:hover {
+            border-color: #667eea;
+        }
+
+        input[type="file"]:focus,
+        input[type="text"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .status {
+            padding: 12px;
+            border-radius: 5px;
+            margin-top: 15px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+            display: block;
+        }
+
+        .status.loading {
+            background: #cfe2ff;
+            color: #084298;
+            border: 1px solid #b6d4fe;
+            display: block;
+        }
+
+        .response-box {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 15px;
+            display: none;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .response-box.show {
+            display: block;
+        }
+
+        .response-box pre {
+            color: #333;
+            font-size: 12px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .file-list {
+            display: none;
+        }
+
+        .file-list.show {
+            display: block;
+        }
+
+        .file-item {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+        }
+
+        .file-item-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .file-item-detail {
+            color: #666;
+            font-size: 13px;
+            margin-bottom: 5px;
+        }
+
+        .file-item-description {
+            color: #555;
+            font-size: 13px;
+            font-style: italic;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .health-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        .health-indicator.online {
+            background: #28a745;
+        }
+
+        .health-indicator.offline {
+            background: #dc3545;
+        }
+
+        .health-status {
+            font-size: 12px;
+            color: #666;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📤 File Upload Service</h1>
+        <p class="subtitle">Upload files and generate AI descriptions</p>
+
+        <!-- Health Check Section -->
+        <div class="section">
+            <div class="section-title">Service Status</div>
+            <div id="healthStatus" class="health-status">
+                <span class="health-indicator offline"></span>
+                <span id="healthText">Checking...</span>
+            </div>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="section">
+            <div class="section-title">Upload File</div>
+            <div class="form-group">
+                <label for="fileInput">Select a file to upload:</label>
+                <input type="file" id="fileInput" accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.gif,.csv">
+            </div>
+            <div class="button-group">
+                <button class="btn-primary" id="uploadBtn" onclick="uploadFile()">Upload & Describe</button>
+                <button class="btn-secondary" onclick="clearUpload()">Clear</button>
+            </div>
+            <div id="uploadStatus" class="status"></div>
+            <div id="uploadResponse" class="response-box">
+                <pre id="uploadResponseText"></pre>
+            </div>
+        </div>
+
+        <!-- File List Section -->
+        <div class="section">
+            <div class="section-title">Uploaded Files</div>
+            <button class="btn-primary" style="width: 100%; margin-bottom: 15px;" onclick="listFiles()">Refresh File List</button>
+            <div id="fileListStatus" class="status"></div>
+            <div id="fileList" class="file-list">
+                <div id="fileListContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:5000';
+
+        // Check health on page load
+        window.addEventListener('load', checkHealth);
+
+        function checkHealth() {
+            fetch(`${API_BASE_URL}/health`)
+                .then(response => response.json())
+                .then(data => {
+                    const indicator = document.querySelector('.health-indicator');
+                    const text = document.getElementById('healthText');
+                    indicator.classList.add('online');
+                    indicator.classList.remove('offline');
+                    text.textContent = `✓ Service is online`;
+                })
+                .catch(error => {
+                    const indicator = document.querySelector('.health-indicator');
+                    const text = document.getElementById('healthText');
+                    indicator.classList.add('offline');
+                    indicator.classList.remove('online');
+                    text.textContent = `✗ Service is offline - Make sure the server is running on ${API_BASE_URL}`;
+                });
+        }
+
+        function uploadFile() {
+            const fileInput = document.getElementById('fileInput');
+            const statusDiv = document.getElementById('uploadStatus');
+            const responseDiv = document.getElementById('uploadResponse');
+            const uploadBtn = document.getElementById('uploadBtn');
+
+            if (!fileInput.files || fileInput.files.length === 0) {
+                showStatus(statusDiv, 'Please select a file', 'error');
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const formData = new FormData();
+            formData.append('file', file);
+
+            uploadBtn.disabled = true;
+            showStatus(statusDiv, `<span class="spinner"></span>Uploading ${file.name}...`, 'loading');
+            responseDiv.classList.remove('show');
+
+            fetch(`${API_BASE_URL}/upload`, {
+                method: 'POST',
+                body: formData
+            })
+                .then(response => response.json())
+                .then(data => {
+                    uploadBtn.disabled = false;
+                    if (data.error) {
+                        showStatus(statusDiv, `Error: ${data.error}`, 'error');
+                    } else {
+                        showStatus(statusDiv, `✓ File uploaded successfully!`, 'success');
+                        responseDiv.classList.add('show');
+                        document.getElementById('uploadResponseText').textContent = JSON.stringify(data, null, 2);
+                    }
+                })
+                .catch(error => {
+                    uploadBtn.disabled = false;
+                    showStatus(statusDiv, `Error: ${error.message}`, 'error');
+                });
+        }
+
+        function listFiles() {
+            const statusDiv = document.getElementById('fileListStatus');
+            const fileListDiv = document.getElementById('fileList');
+            const contentDiv = document.getElementById('fileListContent');
+
+            showStatus(statusDiv, `<span class="spinner"></span>Loading files...`, 'loading');
+            fileListDiv.classList.remove('show');
+
+            fetch(`${API_BASE_URL}/files`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        showStatus(statusDiv, `Error: ${data.error}`, 'error');
+                        return;
+                    }
+
+                    showStatus(statusDiv, ``, 'info');
+                    statusDiv.style.display = 'none';
+
+                    const files = data.files || [];
+                    if (files.length === 0) {
+                        contentDiv.innerHTML = '<div class="empty-state">No files uploaded yet</div>';
+                    } else {
+                        contentDiv.innerHTML = files.map(file => `
+                            <div class="file-item">
+                                <div class="file-item-name">${file.file_name || 'Unknown'}</div>
+                                <div class="file-item-detail">📦 Size: ${formatFileSize(file.size || 0)}</div>
+                                <div class="file-item-detail">📅 Uploaded: ${new Date(file.upload_timestamp).toLocaleString() || 'Unknown'}</div>
+                                ${file.description ? `<div class="file-item-description"><strong>Description:</strong> ${file.description}</div>` : ''}
+                            </div>
+                        `).join('');
+                    }
+                    fileListDiv.classList.add('show');
+                })
+                .catch(error => {
+                    showStatus(statusDiv, `Error: ${error.message}`, 'error');
+                });
+        }
+
+        function clearUpload() {
+            document.getElementById('fileInput').value = '';
+            document.getElementById('uploadStatus').className = 'status';
+            document.getElementById('uploadResponse').classList.remove('show');
+        }
+
+        function showStatus(element, message, type) {
+            element.className = `status ${type}`;
+            element.innerHTML = message;
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        // Retry health check every 5 seconds
+        setInterval(checkHealth, 5000);
+    </script>
+</body>
+</html>
